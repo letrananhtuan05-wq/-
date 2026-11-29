@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#061b16">
+<title>Cây thông Noel khổng lồ</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 42%,#164b3a 0%,#08271f 45%,#020d0b 100%);font-family:Georgia,serif;color:#fff}
+canvas{display:block;width:100vw;height:100vh}
+.hud{position:fixed;top:18px;left:50%;transform:translateX(-50%);width:min(94vw,760px);text-align:center;pointer-events:none;text-shadow:0 2px 12px #000}
+h1{font-size:clamp(23px,5vw,42px);margin:0;color:#ffe9a8;letter-spacing:2px}
+.sub{font-family:Arial,sans-serif;font-size:clamp(11px,2.5vw,14px);margin-top:7px;color:#d8f5e7;letter-spacing:2px}
+.controls{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+button{border:1px solid #e8d18c;background:#123d30;color:#fff5d6;padding:11px 17px;border-radius:30px;font-size:14px;box-shadow:0 4px 18px #0008}
+button:active{transform:scale(.96)}
+.note{position:fixed;bottom:70px;left:0;right:0;text-align:center;color:#d9f2e5;font:12px Arial,sans-serif;opacity:.8;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="hud"><h1>MERRY CHRISTMAS</h1><div class="sub">A LITTLE MAGIC FOR YOU ✨</div></div>
+<div class="note">Chạm vào màn hình để tạo thêm ánh sáng ✨</div>
+<div class="controls"><button id="pause">Tạm dừng</button><button id="snow">Tuyết: Bật</button><button id="restart">Làm mới</button></div>
+<script>
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+let W,H,DPR,paused=false,snowOn=true,angle=0,flakes=[],sparkles=[],ornaments=[],last=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);makeFlakes();makeOrnaments()}
+function makeFlakes(){flakes=Array.from({length:Math.max(90,Math.floor(W*H/6500))},()=>({x:rand(0,W),y:rand(0,H),r:rand(1,3.2),v:rand(.35,1.5),d:rand(-.5,.5),a:rand(.35,.9)}))}
+function makeOrnaments(){ornaments=[];for(let i=0;i<105;i++){let t=(i+.5)/105;let y=t;let radius=(1-y)*Math.min(W*.36, H*.43);let theta=i*2.399;ornaments.push({y,theta,r:radius,sz:rand(2.5,5.5),c:['#ffdf72','#e93d46','#65d7f2','#f8f0d0','#cf76ff'][i%5],phase:rand(0,6.28)})}}
+function treePoint(y,theta,extra=0){let top=H*.18,base=H*.83,hh=base-top;let yy=top+y*hh;let radius=(1-y)*Math.min(W*.39,H*.46);let a=theta+angle;return{x:W/2+Math.cos(a)*(radius+extra),y:yy+Math.sin(a)*radius*.14,z:Math.sin(a)}}
+function drawTree(){let top=H*.17,base=H*.83,hh=base-top;
+ // layered lush branches
+ for(let layer=0;layer<8;layer++){let y0=layer/8,y1=(layer+1)/8;let yy=top+y0*hh, yb=top+y1*hh+18;let r0=(1-y0)*Math.min(W*.39,H*.46),rb=(1-y1)*Math.min(W*.39,H*.46);
+ ctx.beginPath();ctx.moveTo(W/2,yy);ctx.lineTo(W/2-rb*1.23,yb);ctx.quadraticCurveTo(W/2,yb+28,W/2+rb*1.23,yb);ctx.closePath();
+ let grad=ctx.createLinearGradient(W/2-rb,yy,W/2+rb,yb);grad.addColorStop(0,'#0b4b31');grad.addColorStop(.48,layer%2?'#167044':'#0d603b');grad.addColorStop(1,'#063c2a');ctx.fillStyle=grad;ctx.fill();
+ ctx.strokeStyle='#58a96c';ctx.globalAlpha=.24;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+ // branch tips
+ for(let k=0;k<17;k++){let x=W/2-rb*1.12+(k/16)*rb*2.24;let yy2=yb-rand(0,10);ctx.beginPath();ctx.moveTo(x,yy2-8);ctx.lineTo(x-rand(4,10),yy2+8);ctx.lineTo(x+rand(4,10),yy2+8);ctx.fillStyle='#1d8750';ctx.fill()}
+ }
+ // trunk
+ ctx.fillStyle='#704021';ctx.fillRect(W/2-13,base-2,26,H*.12);
+ // garland spirals
+ for(let s=0;s<5;s++){ctx.beginPath();for(let i=0;i<=150;i++){let y=i/150;let p=treePoint(y,(y* Math.PI*7)+(s*.55));if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.strokeStyle=s%2?'#f7d878':'#e8b94f';ctx.lineWidth=2.2;ctx.shadowColor='#ffe79a';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0}
+ // ornaments, perspective sorted
+ ornaments.slice().sort((a,b)=>Math.sin(a.theta+angle)-Math.sin(b.theta+angle)).forEach(o=>{let p=treePoint(o.y,o.theta);let glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,o.sz*3.2);glow.addColorStop(0,o.c);glow.addColorStop(1,'transparent');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,o.sz*3.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,o.sz,0,Math.PI*2);ctx.fillStyle=o.c;ctx.shadowColor=o.c;ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(p.x-o.sz*.3,p.y-o.sz*.3,o.sz*.25,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill()});
+ // star
+ let sx=W/2,sy=top-9,tw=1+Math.sin(performance.now()/230)*.12;ctx.save();ctx.translate(sx,sy);ctx.scale(tw,tw);ctx.shadowColor='#ffe77a';ctx.shadowBlur=35;ctx.fillStyle='#fff1a8';ctx.beginPath();for(let i=0;i<10;i++){let r=i%2?10:27;let a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();
+}
+function drawGifts(){let y=H*.86;for(let i=0;i<5;i++){let x=W/2+(i-2)*Math.min(58,W*.105);let w=Math.min(48,W*.09),h=w*.72;ctx.fillStyle=['#b51f36','#d5a333','#1c7850','#842c91','#c84d31'][i];ctx.fillRect(x-w/2,y-h,w,h);ctx.fillStyle='#ffe18a';ctx.fillRect(x-3,y-h,6,h);ctx.fillRect(x-w/2,y-h/2-2,w,4);ctx.beginPath();ctx.ellipse(x-6,y-h-5,7,4,-.5,0,Math.PI*2);ctx.ellipse(x+6,y-h-5,7,4,.5,0,Math.PI*2);ctx.fillStyle='#f7d879';ctx.fill()}}
+function drawSnow(){if(!snowOn)return;ctx.fillStyle='#fff';flakes.forEach(f=>{ctx.globalAlpha=f.a;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();f.y+=f.v;f.x+=f.d+Math.sin(f.y*.012)*.25;if(f.y>H+5){f.y=-5;f.x=rand(0,W)}});ctx.globalAlpha=1}
+function drawSparkles(){sparkles=sparkles.filter(s=>s.life>0);sparkles.forEach(s=>{ctx.globalAlpha=s.life/50;ctx.fillStyle='#fff3b0';ctx.shadowColor='#ffe68a';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;s.life--;s.y-=.35});ctx.globalAlpha=1}
+function frame(t){requestAnimationFrame(frame);if(paused)return;let dt=Math.min((t-last)/16||1,2);last=t;ctx.clearRect(0,0,W,H);
+ // distant stars
+ for(let i=0;i<45;i++){let x=(i*197.3)%W,y=(i*83.7)%H*.72;ctx.globalAlpha=.2+.3*Math.sin(t/500+i);ctx.fillStyle='#fff';ctx.fillRect(x,y,1.5,1.5)}ctx.globalAlpha=1;
+ angle+=.0035*dt;drawTree();drawGifts();drawSnow();drawSparkles();
+}
+canvas.addEventListener('pointerdown',e=>{for(let i=0;i<30;i++)sparkles.push({x:e.clientX+rand(-35,35),y:e.clientY+rand(-35,35),r:rand(1,3),life:rand(25,50)})});
+document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'Tiếp tục':'Tạm dừng'};
+document.getElementById('snow').onclick=()=>{snowOn=!snowOn;document.getElementById('snow').textContent='Tuyết: '+(snowOn?'Bật':'Tắt')};
+document.getElementById('restart').onclick=()=>{angle=0;makeFlakes();sparkles=[]};
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+</script>
+</body></html>
